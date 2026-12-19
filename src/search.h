@@ -351,9 +351,10 @@ class Worker {
 
     LimitsType limits;
 
-    usize              pvIdx, pvLast;
-    RelaxedAtomic<u64> nodes, tbHits, bestMoveChanges;
-    int                selDepth, nmpMinPly;
+    usize               pvIdx, pvLast;
+    RelaxedAtomic<u64>  nodes, tbHits, bestMoveChanges;
+    RelaxedAtomic<Move> iterationBestMove;
+    int                 selDepth, nmpMinPly;
 
     Position  rootPos;
     RootMoves rootMoves;
