@@ -1002,39 +1002,41 @@ Value Search::Worker::search(
         if ((ttData.bound & (ttData.value >= beta ? BOUND_LOWER : BOUND_UPPER))
             && (cutNode == (ttData.value >= beta) || depth > 4))
         {
-            // If the ttMove is quiet, update move sorting heuristics on TT hit
-            if (ttData.move && ttData.value >= beta)
-            {
-                // Bonus for a quiet ttMove that fails high
-                if (!ttCapture)
-                    update_quiet_histories(pos, ss, *this, ttData.move, 142 * depth);
-
-                // Extra penalty for early quiet moves of the previous ply
-                if (prevSq != SQ_NONE && (ss - 1)->moveCount < 5 && !priorCapture)
-                    update_continuation_histories(ss - 1, pos.piece_on(prevSq), prevSq, -2240);
-            }
-
             // Partial workaround for the graph history interaction problem.
             // For high rule50 counts don't produce transposition table cutoffs.
-            if (pos.rule50_count() < 96)
+            bool ttCutoffAllowed = pos.rule50_count() < 96;
+
+            if (ttCutoffAllowed && depth >= 7 && ttData.move && pos.legal(ttData.move)
+                && !is_decisive(ttData.value))
             {
-                if (depth >= 7 && ttData.move && pos.legal(ttData.move)
-                    && !is_decisive(ttData.value))
+                pos.do_move(ttData.move);
+                Key nextPosKey = pos.key();
+                auto [ttHitNext, ttDataNext, ttWriterNext] = tt.probe(nextPosKey);
+                pos.undo_move(ttData.move);
+
+                // Check that the ttValue after the tt move would also trigger a cutoff.
+                // An invalid child entry preserves the existing cutoff behaviour.
+                if (is_valid(ttDataNext.value))
+                    ttCutoffAllowed =
+                        (ttData.value >= beta) == (-ttDataNext.value >= beta);
+            }
+
+            if (ttCutoffAllowed)
+            {
+                // Update histories only when the TT cutoff is accepted.
+                if (ttData.move && ttData.value >= beta)
                 {
-                    pos.do_move(ttData.move);
-                    Key nextPosKey                             = pos.key();
-                    auto [ttHitNext, ttDataNext, ttWriterNext] = tt.probe(nextPosKey);
-                    pos.undo_move(ttData.move);
+                    // Bonus for a quiet ttMove that fails high
+                    if (!ttCapture)
+                        update_quiet_histories(pos, ss, *this, ttData.move, 142 * depth);
 
-                    // Check that the ttValue after the tt move would also trigger a cutoff
-                    if (!is_valid(ttDataNext.value))
-                        return ttData.value;
-
-                    if ((ttData.value >= beta) == (-ttDataNext.value >= beta))
-                        return ttData.value;
+                    // Extra penalty for early quiet moves of the previous ply
+                    if (prevSq != SQ_NONE && (ss - 1)->moveCount < 5 && !priorCapture)
+                        update_continuation_histories(
+                            ss - 1, pos.piece_on(prevSq), prevSq, -2240);
                 }
-                else
-                    return ttData.value;
+
+                return ttData.value;
             }
         }
         // Case B: No cutoff, but depth was sufficient, so the bound points the wrong way.
