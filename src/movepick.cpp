@@ -499,7 +499,10 @@ ExtMove* MovePicker::generate_and_score() {
 
         if constexpr (Type == CAPTURES)
             m.value = capture_entry(*captureHistory, pos, move, threats)
-                    + ScaledPieceValue<7>[capturedPiece];
+                    + ScaledPieceValue<7>[capturedPiece]
+                    + (move.type_of() == PROMOTION
+                         ? ScaledPieceValue<7>[move.promotion_type()] - ScaledPieceValue<7>[PAWN]
+                         : 0);
 
         else if constexpr (Type == QUIETS)
         {
