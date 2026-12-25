@@ -319,11 +319,6 @@ Search::Worker::Worker(SharedState&                   sharedState,
     clear();
 }
 
-void Search::Worker::ensure_network_replicated() {
-    // Access once to force lazy initialization, avoiding initialization during search
-    (void) network[numaAccessToken];
-}
-
 void Search::Worker::start_searching() {
 
     accumulatorStack.reset();
@@ -827,6 +822,7 @@ void Search::Worker::clear() {
         for (auto& h : to)
             h.fill(5);
 
+    // This access also forces lazy network replication before search.
     refreshTable.clear(network[numaAccessToken]);
 }
 
