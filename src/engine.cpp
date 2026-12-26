@@ -236,7 +236,6 @@ bool Engine::set_numa_config_from_option(const std::string& o) {
 
     // Force reallocation of threads in case affinities need to change.
     resize_threads();
-    threads.ensure_network_replicated();
     return true;
 }
 
@@ -248,7 +247,6 @@ void Engine::resize_threads() {
     // Reallocate the hash with the new threadpool size
     set_tt_size(options["Hash"]);
     dirty = false;  // threads.set clears histories, set_tt_size clears tt
-    threads.ensure_network_replicated();
 }
 
 void Engine::set_tt_size(usize mb) {
@@ -331,7 +329,6 @@ void Engine::load_network(const std::filesystem::path& file) {
     network.modify_and_replicate(
       [this, &file](NN::Network& network_) { network_.load(binaryDirectory, file, networkFile); });
     threads.clear();
-    threads.ensure_network_replicated();
 }
 
 void Engine::save_network(const std::optional<std::filesystem::path>& file) {
