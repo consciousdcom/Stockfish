@@ -621,11 +621,12 @@ bool Search::Worker::iterative_deepening() {
 
             double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
 
-            double highBestMoveEffort = std::clamp(
-              interpolate(i64(nodesEffort), i64(75800), i64(104510), 0.969, 0.714), 0.693, 0.838);
+            // Reduce time smoothly as the best move accounts for more of the search.
+            double bestMoveEffort =
+              interpolate(std::min(nodesEffort, u64(100000)), u64(0), u64(100000), 0.969, 0.754);
 
             double totalTime = mainThread->tm.optimum() * fallingEval * reduction
-                             * bestMoveInstability * highBestMoveEffort;
+                             * bestMoveInstability * bestMoveEffort;
 
             if (rootMoves.size() == 1)
                 // Cap used time to 0.5s for a better viewer experience
