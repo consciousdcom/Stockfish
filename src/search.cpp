@@ -967,6 +967,8 @@ Value Search::Worker::search(
     improving                = ss->staticEval > (ss - 2)->staticEval;
     opponentWorsening        = staticEvalDiff > 0;
 
+    const Depth scoutDepth = depth;
+
     // Hindsight adjustment of reductions based on static evaluation difference
     if (priorReduction >= 3 && !opponentWorsening)
         depth++;
@@ -987,6 +989,13 @@ Value Search::Worker::search(
             depth++;
         }
     }
+
+    // Adjust reduced quiet scouts using the distance to the child cutoff.
+    if (priorReduction >= 2 && !priorCapture && !ss->inCheck && !(ss - 1)->ttPv
+        && !(ss - 1)->inCheck && !(ss - 1)->excludedMove && !seekMate && !is_decisive(beta)
+        && (ss - 1)->currentMove.type_of() == NORMAL && scoutDepth + priorReduction <= 8
+        && depth < scoutDepth + priorReduction)
+        depth += (depth <= 3 && ss->staticEval < beta + 32) - (depth >= 3 && ss->staticEval >= beta + 64);
 
     // Step 6. At non-PV nodes we check for an early TT cutoff. Note that we
     //         always check the validity of the TT value because of access races.
