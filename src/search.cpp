@@ -49,6 +49,7 @@
 #include "types.h"
 #include "uci.h"
 #include "ucioption.h"
+#include "verification.h"
 
 namespace Stockfish {
 
@@ -1508,10 +1509,38 @@ moves_loop:  // When in check, search starts here
                 const bool doDeeperSearch    = d < newDepth && value > bestValue + 58;
                 const bool doShallowerSearch = value < bestValue + 8;
 
-                newDepth += doDeeperSearch - doShallowerSearch;
+                int adjustment = doDeeperSearch - doShallowerSearch;
+
+                // Price only the optional ply of quiet LMR verifications. Even a shortened
+                // verification still searches the nominal depth, strictly deeper than d.
+                if (!PvNode && doDeeperSearch && newDepth >= 3 && !capture && !givesCheck
+                    && !ss->inCheck && !excludedMove && !seekMate && move.type_of() == NORMAL
+                    && bestValue != -VALUE_INFINITE && !is_decisive(alpha) && !is_decisive(value)
+                    && !is_decisive(bestValue))
+                {
+                    auto score = [&, hit = ttHit](const int (&weights)[21]) {
+                        return Verification::score(weights, value - alpha, value - bestValue,
+                                                   ss->staticEval - alpha, ss->statScore, d, newDepth,
+                                                   moveCount, cutNode, ss->ttPv, hit, improving);
+                    };
+
+                    if (newDepth >= 7 && score(Verification::Shorten) < -94458)
+                        adjustment = 0;
+                    else if (!extraVerification && ss->ply < rootDepth && newDepth < MAX_PLY - 2
+                             && score(Verification::Extend) < 80451)
+                        adjustment = 2;
+                }
+
+                newDepth += adjustment;
+
+                if (adjustment == 2)
+                    extraVerification = true;
 
                 if (newDepth > d)
                     value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, newDepth, !cutNode);
+
+                if (adjustment == 2)
+                    extraVerification = false;
 
                 // Post LMR continuation history updates
                 update_continuation_histories(ss, movedPiece, move.to_sq(), 1305);

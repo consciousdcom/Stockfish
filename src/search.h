@@ -359,6 +359,7 @@ class Worker {
     RootMoves rootMoves;
     Depth     rootDepth;
     bool      seekMate = false;
+    bool      extraVerification = false;  // At most one extra verification ply per active path.
 
     PVMoves lastIterationIdxPV;
 
