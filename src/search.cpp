@@ -619,7 +619,10 @@ bool Search::Worker::iterative_deepening() {
                 th->worker->bestMoveChanges = 0;
             }
 
-            double bestMoveInstability = 1.077 + 2.229 * totBestMoveChanges / threads.size();
+            // A change of leader matters more when the new move has seen little search.
+            double changeWeight = 1.375 - std::min(nodesEffort, u64(100000)) / 100000.0;
+            double bestMoveInstability =
+              1.077 + 2.229 * changeWeight * totBestMoveChanges / threads.size();
 
             double highBestMoveEffort = std::clamp(
               interpolate(i64(nodesEffort), i64(75800), i64(104510), 0.969, 0.714), 0.693, 0.838);
