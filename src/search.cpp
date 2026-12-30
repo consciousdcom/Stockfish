@@ -645,11 +645,17 @@ bool Search::Worker::iterative_deepening() {
                 // Cap used time to 0.5s for a better viewer experience
                 totalTime = std::min(500.0 * std::max(limits.npmsec, TimePoint(1)), totalTime);
 
+            // Save time on a stable move with unanimous support, keeping the depth schedule.
+            const bool stableAgreement = votes > 1 && votes == threads.size() && !disagreements
+                                      && timeReduction > 1.0 && fallingEval < 1.0;
+            const double stopTime =
+              stableAgreement && rootMoves.size() > 1 ? 0.875 * totalTime : totalTime;
+
             auto elapsedTime = elapsed();
 
-            // Stop the search if we have exceeded totalTime or maximum time,
+            // Stop the search if we have exceeded stopTime or maximum time,
             // or if we know that there are no better moves in the analysed line(s).
-            if (elapsedTime > std::min(totalTime, double(mainThread->tm.maximum()))
+            if (elapsedTime > std::min(stopTime, double(mainThread->tm.maximum()))
                 || rootMoves[multiPV - 1].score >= mate_in(3) || rootMoves[0].score == mated_in(2))
             {
                 // If we are allowed to ponder do not stop the search now but
