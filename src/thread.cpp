@@ -292,8 +292,6 @@ void ThreadPool::start_thinking(const OptionsMap&  options,
     main_manager()->ponder                 = limits.ponderMode;
     main_manager()->callsCnt               = 0;
 
-    increaseDepth = true;
-
     Search::RootMoves rootMoves;
 
     for (const auto& uciMove : limits.searchmoves)

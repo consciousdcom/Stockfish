@@ -450,6 +450,7 @@ bool Search::Worker::iterative_deepening() {
 
     int  searchAgainCounter = 0;
     u64  totalEffort        = 0;
+    bool increaseDepth      = true;
     bool uciPvSent          = false;
 
     lowPlyHistory.fill(105);
@@ -482,7 +483,8 @@ bool Search::Worker::iterative_deepening() {
 
         usize pvFirst = pvLast = 0;
 
-        if (!threads.increaseDepth)
+        // Only the main thread slows down near the time limit. Helpers keep deepening.
+        if (!increaseDepth)
             searchAgainCounter++;
 
         // MultiPV loop: we perform a full root search for each PV line
@@ -646,7 +648,7 @@ bool Search::Worker::iterative_deepening() {
                     threads.stop = true;
             }
             else
-                threads.increaseDepth = mainThread->ponder || elapsedTime <= totalTime * 0.50;
+                increaseDepth = mainThread->ponder || elapsedTime <= totalTime * 0.50;
         }
 
         // Check movetime here as well: extending a tablebase PV takes time but no nodes,
