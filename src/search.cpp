@@ -1350,8 +1350,13 @@ moves_loop:  // When in check, search starts here
                 // (*Scaler): Generally, lower divisors scale well
                 lmrDepth += lmr_history(history, depth);
 
+                // If the opponent could pass against an earlier move at an all-node,
+                // give later quiets one ply less credit for futility pruning.
+                const int futilityDepth =
+                  lmrDepth - (allNode && (ss + 1)->priorNMPFailHigh && !excludedMove && !seekMate);
+
                 Value futilityValue =
-                  ss->staticEval + 112 * lmrDepth + 86 * (ss->staticEval > alpha) + 152;
+                  ss->staticEval + 112 * futilityDepth + 86 * (ss->staticEval > alpha) + 152;
 
                 // Futility pruning: parent node
                 // (*Scaler): Generally, more frequent futility pruning scales well
